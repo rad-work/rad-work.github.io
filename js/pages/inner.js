@@ -34,7 +34,7 @@ function planPage() {
           <p>Направление компании в спорте: спортивный клуб сотрудников, киберспорт, турниры между подразделениями и компаниями, марафоны и корпоративный фитнес.</p>
           <a class="more-link" href="#sport" data-route="sport">Открыть Спорт VR →</a>
         </div>
-        <div class="placeholder" aria-hidden="true"></div>
+        ${pictureHTML('sport1', 'Спорт VR')}
       </div>
     </div>` +
     charitySectionHTML() +
