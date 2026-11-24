@@ -1,12 +1,11 @@
 /* ===== Навигация по адресу после «#» =====
  *   #home, #plan, … — страницы;  #a-<id> — страница поста;
- *   #events, #charity, … — разделы главной (страница прокручивается к ним).
+ *   #events, #team, … — разделы главной (страница прокручивается к ним).
  */
 
 const PAGE_ROUTES = ['home', 'plan', 'career', 'learning', 'sport', 'charity-cal', 'admin'];
 const HOME_ANCHORS = [
   'events',
-  'charity',
   'team',
   'benefits',
   'library',

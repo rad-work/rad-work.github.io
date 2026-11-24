@@ -33,7 +33,6 @@ function homePage() {
     careSectionHTML() +
     homeSectionHTML('benefits') +
     homeSectionHTML('library') +
-    homeSectionHTML('charity') +
     thanksSectionHTML()
   );
 }
@@ -143,10 +142,9 @@ function surveysSectionHTML() {
 
 /** После изменения постов в базе: перерисовать разделы с карточками (на главной, в плане, в карьере), цитату и админку. */
 function repaintPosts() {
-  ['team', 'benefits', 'charity', 'library', 'surveys'].forEach(sectionId => {
+  ['team', 'benefits', 'library', 'surveys'].forEach(sectionId => {
     const section = document.getElementById(sectionId);
-    // в плане «Благотворительность» — не карточки, а список акций из календаря
-    if (section && !section.querySelector('.charity-band')) section.outerHTML = homeSectionHTML(sectionId);
+    if (section) section.outerHTML = homeSectionHTML(sectionId);
   });
   repaintCareerPage();
   if ($('#hero-title')) drawHeroSlide();
