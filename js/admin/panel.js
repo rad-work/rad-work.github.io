@@ -156,6 +156,7 @@ const ADMIN_ACTIONS = {
       title: '',
       description: '',
       body: '',
+      tag: '',
       photos: [],
       files: [],
       removedFiles: [],
@@ -174,6 +175,7 @@ const ADMIN_ACTIONS = {
       title: row.t,
       description: row.d || '',
       body: row.body || '',
+      tag: row.tag || '',
       photos: [row.img, ...(row.imgs || [])].filter(Boolean),
       files: (row.files || []).slice(),
       removedFiles: [],
@@ -448,6 +450,11 @@ async function savePostDraft() {
     t: fieldValue('post-title').trim(),
     d: fieldValue('post-description').trim(),
     body: fieldValue('post-body').trim(),
+    tag: fieldValue('post-tags')
+      .split(',')
+      .map(tag => tag.trim())
+      .filter(Boolean)
+      .join(', '),
     img: photos[0] || '',
     imgs: photos.slice(1),
     hidden: !document.getElementById('post-published').checked,

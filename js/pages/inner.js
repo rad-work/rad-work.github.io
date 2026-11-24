@@ -1,4 +1,4 @@
-/* ===== Внутренние страницы: план, благотворительность, обучение, карьера ===== */
+/* ===== Внутренние страницы: план, благотворительность, обучение ===== */
 
 const backLinkHTML = (target, label) =>
   `<a class="back-link" href="#${target}" data-route="${target}">← ${label || 'На главную'}</a>`;
@@ -77,8 +77,4 @@ function learningPage() {
       ${items.join('')}
     </section>`
   );
-}
-
-function careerPage() {
-  return backLinkHTML('home') + '<h1 class="page-title">Карьера в VR</h1>';
 }

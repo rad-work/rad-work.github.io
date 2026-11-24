@@ -141,13 +141,14 @@ function surveysSectionHTML() {
     </section>`;
 }
 
-/** После изменения постов в базе: перерисовать разделы с карточками (на главной и в плане), цитату и админку. */
+/** После изменения постов в базе: перерисовать разделы с карточками (на главной, в плане, в карьере), цитату и админку. */
 function repaintPosts() {
   ['team', 'benefits', 'charity', 'library', 'surveys'].forEach(sectionId => {
     const section = document.getElementById(sectionId);
     // в плане «Благотворительность» — не карточки, а список акций из календаря
     if (section && !section.querySelector('.charity-band')) section.outerHTML = homeSectionHTML(sectionId);
   });
+  repaintCareerPage();
   if ($('#hero-title')) drawHeroSlide();
   if ($('#week-quote')) $('#week-quote').innerHTML = quoteHTML(currentQuote());
   if ($('#admin-panel') && !adminState.draft && !isTypingInAdmin()) renderAdmin();

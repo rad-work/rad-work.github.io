@@ -89,9 +89,9 @@ function renderUsefulLinks() {
     `<h2>${SITE.wall.t}</h2><div class="links">${SITE.wall.links.map(usefulLinkHTML).join('')}</div>`;
 }
 
-/** Какой пункт меню подсветить: для поста — главную. */
-function navigationPageFor(page) {
-  if (page === 'post') return 'home';
+/** Какой пункт меню подсветить: для поста — главную, для поста со страницы карьеры — карьеру. */
+function navigationPageFor(page, post) {
+  if (page === 'post') return post.back === 'career' ? 'career' : 'home';
   if (page === 'charity-cal') return 'plan';
   return page;
 }
@@ -116,7 +116,7 @@ function route(scroll) {
   $('#view').innerHTML = `<div class="fade-in">${content}</div>`;
   document.body.classList.toggle('is-sport-page', page === 'sport');
 
-  const navigationPage = navigationPageFor(page);
+  const navigationPage = navigationPageFor(page, postData);
   renderNav(navigationPage);
   renderTabBar(navigationPage);
   renderUsefulLinks();

@@ -132,6 +132,8 @@ function postEditorHTML() {
       <textarea id="post-description" rows="2" maxlength="300">${escapeHtml(draft.description || '')}</textarea>
       <label class="field-label" for="post-body">Полный текст (на странице поста)</label>
       <textarea id="post-body" rows="6" maxlength="6000">${escapeHtml(draft.body || '')}</textarea>
+      <label class="field-label" for="post-tags">Метки вакансии через запятую — компания, направление (только для раздела «Вакансии VR»)</label>
+      <input id="post-tags" type="text" maxlength="160" value="${escapeHtml(draft.tag || '')}" placeholder="Например: ООО Глория Эйр, Производство">
       <div class="field-label">Фото — первое станет обложкой карточки; порядок меняется перетаскиванием</div>
       <div id="post-photos" class="photo-list">${editorPhotosHTML()}</div>
       <div class="admin-actions" style="justify-content:flex-start"><label class="upload-button">+ Добавить фото<input type="file" accept="image/*" multiple id="post-photo-input" hidden></label></div>

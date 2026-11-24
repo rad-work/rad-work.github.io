@@ -193,6 +193,175 @@ body.is-sport-page .sport-title {
   color: var(--color-muted);
 }
 
+/* ----- Карьера в VR ----- */
+/* заголовки разделов — без линии снизу, как в макете */
+.career-page .section-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 2.25rem;
+}
+/* разделы чуть плотнее, чем на других страницах (как в макете) */
+.career-page section {
+  padding-top: 3.3rem;
+}
+.career-lede {
+  max-width: none;
+  margin-bottom: 0.2rem;
+}
+/* поиск по вакансиям: поле, «Фильтр» и «Найти» в одну строку */
+.vacancy-search {
+  display: flex;
+  gap: 0.65rem;
+  margin-bottom: 1.7rem;
+}
+.vacancy-search input {
+  flex: 1;
+  min-width: 0;
+  font: 400 0.7rem/1.2 var(--font-body);
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid #979797;
+  border-radius: var(--radius);
+  padding: 0.57rem 0.95rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.vacancy-search input::placeholder {
+  color: var(--color-muted);
+}
+.vacancy-search button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font: 500 0.7rem/1 var(--font-head);
+  letter-spacing: 0.02em;
+  padding: 0 0.86rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+}
+.vacancy-search button.is-outline {
+  background: none;
+  color: var(--color-accent);
+}
+/* выбрана метка фильтра */
+.vacancy-search button.is-outline[aria-pressed='true'] {
+  background: var(--color-accent-tint);
+}
+.vacancy-search svg {
+  width: 0.6em;
+  height: 0.48em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  transform: translateY(0.08em);
+}
+.vacancy-filters {
+  margin: -0.7rem 0 1.7rem;
+}
+.vacancy-filters[hidden] {
+  display: none;
+}
+.vacancy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.83rem;
+}
+.vacancy {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 1.55rem 1.45rem 1.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.vacancy-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem 1.5rem;
+  width: 100%;
+}
+.vacancy h3 {
+  font-size: 1.2rem;
+  line-height: 1.25;
+  min-width: 0;
+}
+.vacancy-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.83rem;
+}
+.vacancy .badge {
+  background: var(--color-green-tint);
+  color: var(--color-green-text);
+}
+.vacancy p {
+  margin: 0.82rem 0;
+  max-width: 52rem;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+/* на широком экране переносы строк из текста вакансии сохраняются, на телефоне текст переносится сам */
+@media (min-width: 761px) {
+  .vacancy p {
+    white-space: pre-line;
+  }
+}
+.more-link.is-filled {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding-block: 0.45rem;
+}
+.vacancy-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.65rem;
+}
+.vacancy-more[hidden] {
+  display: none;
+}
+.vacancy-more .more-link {
+  background: none;
+  cursor: pointer;
+}
+/* «Свой профессиональный путь»: по две карточки в ряд, отступ под картинкой больше,
+   название — в одну строку, текст — до двух строк */
+.two-up .card {
+  gap: 2.1rem;
+}
+.two-up .card h3 {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+.two-up .card p {
+  margin: 0.53rem 0 0.2rem;
+  min-height: 3.1em;
+  -webkit-line-clamp: 2;
+}
+.two-up .card .pic {
+  aspect-ratio: 2/1;
+}
+@media (min-width: 900px) {
+  .two-up .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .carousel.is-scrollable.two-up .card {
+    flex: 0 0 calc((100% - 1.5rem) / 2);
+  }
+  /* высота картинки — как у карточек «Карьерных лайфхаков» */
+  .two-up .card .pic {
+    aspect-ratio: 2.69;
+  }
+}
+
 /* ----- Страница поста ----- */
 .post-page {
   max-width: 46rem;
