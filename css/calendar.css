@@ -123,6 +123,7 @@
 }
 .event-list li {
   display: block;
+  flex: none;
 }
 .event-list.is-full {
   height: auto;
@@ -134,6 +135,7 @@
   grid-template-columns: 4.6rem 1fr;
   gap: 1rem;
   padding: 0.75rem 1rem;
+  min-height: var(--event-row-height, 0);
   background: var(--color-gray-tint);
   align-items: center;
   border-radius: var(--radius);
@@ -294,7 +296,7 @@
   .month-card {
     height: auto;
   }
-  .event-list {
+  .event-list:not(.is-full) {
     max-height: 21.25rem;
   }
   /* второй месяц прячем */

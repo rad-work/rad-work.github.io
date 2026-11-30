@@ -60,6 +60,25 @@ function eventRowHTML(event) {
 const eventListHTML = (events, full) =>
   `<ul class="event-list ${full ? 'is-full' : ''}">${events.map(eventRowHTML).join('')}</ul>`;
 
+/** Выравнивает высоту всех ячеек событий внутри контейнера по самой высокой из них. */
+function syncEventRowHeights(container) {
+  if (!container) return;
+  const rows = container.querySelectorAll('.event-row');
+  container.style.removeProperty('--event-row-height');
+  if (rows.length < 2) return;
+  let maxHeight = 0;
+  rows.forEach(row => {
+    const height = row.getBoundingClientRect().height;
+    if (height > maxHeight) maxHeight = height;
+  });
+  if (maxHeight > 0) container.style.setProperty('--event-row-height', `${Math.ceil(maxHeight)}px`);
+}
+
+function syncAllEventRowHeights() {
+  syncEventRowHeights($('#home-events'));
+  document.querySelectorAll('[data-calendar-list]').forEach(syncEventRowHeights);
+}
+
 /** Перерисовывает календарь главной и все календари внутренних страниц. */
 function drawCalendars() {
   drawHomeCalendar();
@@ -81,9 +100,11 @@ function drawHomeCalendar() {
   const monthEvents = events.filter(event =>
     eventOverlaps(event, new Date(year, month, 1), new Date(year, month + 1, 0)),
   );
-  $('#home-events').innerHTML = monthEvents.length
+  const eventsBox = $('#home-events');
+  eventsBox.innerHTML = monthEvents.length
     ? eventListHTML(monthEvents)
     : '<p class="empty">В этом месяце событий пока нет.</p>';
+  syncEventRowHeights(eventsBox);
 }
 
 /* Внутренние страницы: два месяца подряд и под ними списки событий каждого месяца */
@@ -118,6 +139,7 @@ function drawPageCalendar(box) {
   list.innerHTML =
     `<div class="event-columns">${columnHTML(year, month)}${columnHTML(nextYear, nextMonth)}</div>` +
     jumpButton;
+  syncEventRowHeights(list);
 }
 
 /** Легенда цветов календаря для перечисленных типов событий. */
@@ -199,3 +221,8 @@ onClick('[data-jump-calendar]', button => {
   shownMonth.month = date.getMonth();
   drawCalendars();
 });
+
+addEventListener('resize', syncAllEventRowHeights);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(syncAllEventRowHeights);
+}
