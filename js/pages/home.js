@@ -181,7 +181,8 @@ function charityEventsHTML() {
   return events
     .map(event => {
       const date = parseIsoDate(event.date);
-      return `<li>${escapeHtml(event.t)}<span>${date.getDate()} ${MONTH_NAMES_GENITIVE[date.getMonth()]}</span></li>`;
+      const target = escapeHtml('ev-' + event.id);
+      return `<li><a href="#${target}" data-route="${target}">${escapeHtml(event.t)}</a><span>${date.getDate()} ${MONTH_NAMES_GENITIVE[date.getMonth()]}</span></li>`;
     })
     .join('');
 }

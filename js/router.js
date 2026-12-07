@@ -1,5 +1,5 @@
 /* ===== Навигация по адресу после «#» =====
- *   #home, #plan, … — страницы;  #a-<id> — страница поста;
+ *   #home, #plan, … — страницы;  #a-<id> — страница поста;  #ev-<id> — страница события календаря;
  *   #events, #team, … — разделы главной (страница прокручивается к ним).
  */
 
@@ -94,13 +94,13 @@ function renderUsefulLinks() {
 /** Какой пункт меню подсветить: для поста — главную, для поста со страницы из меню — эту страницу. */
 function navigationPageFor(page, post) {
   if (page === 'post') return ['career', 'tracks', 'honor'].includes(post.back) ? post.back : 'home';
-  if (page === 'charity-cal') return 'plan';
+  if (page === 'charity-cal' || page === 'event') return 'plan';
   return page;
 }
 
 function pageTitle(page, post) {
   if (page === 'home') return 'VR РИТМ';
-  if (page === 'post') return post.t + ' · VR РИТМ';
+  if (page === 'post' || page === 'event') return post.t + ' · VR РИТМ';
   return (PAGE_TITLES[page] || SITE.pages.find(item => item.id === page).title) + ' · VR РИТМ';
 }
 
@@ -108,13 +108,18 @@ function pageTitle(page, post) {
 function route(scroll) {
   const hash = (location.hash || '#home').slice(1) || 'home';
   const postData = hash.startsWith('a-') ? findPostPage(hash.slice(2)) : null;
+  const eventData = hash.startsWith('ev-') ? findEventPage(hash.slice(3)) : null;
   let page = 'home';
   let anchor = null;
   if (PAGE_ROUTES.includes(hash)) page = hash;
   else if (postData) page = 'post';
+  else if (eventData) page = 'event';
   else if (HOME_ANCHORS.includes(hash)) anchor = hash;
 
-  const content = page === 'post' ? postPage(postData) : PAGE_RENDERERS[page]();
+  let content;
+  if (page === 'post') content = postPage(postData);
+  else if (page === 'event') content = eventPage(eventData);
+  else content = PAGE_RENDERERS[page]();
   $('#view').innerHTML = `<div class="fade-in">${content}</div>`;
   document.body.classList.toggle('is-sport-page', page === 'sport');
 
@@ -122,7 +127,7 @@ function route(scroll) {
   renderNav(navigationPage);
   renderTabBar(navigationPage);
   renderUsefulLinks();
-  document.title = pageTitle(page, postData);
+  document.title = pageTitle(page, postData || eventData);
 
   clearInterval(slideTimer);
   if (page === 'admin') {

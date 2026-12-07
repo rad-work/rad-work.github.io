@@ -63,6 +63,27 @@ function charityPage() {
   );
 }
 
+/* ----- Страница события календаря (#ev-<id>): пока заглушка с датами и кратким описанием ----- */
+
+/** Событие для страницы #ev-<id>: только нескрытые события, у которых есть страница. */
+const findEventPage = id => visibleEvents.find(event => event.id === id && hasEventPage(event)) || null;
+
+function eventPage(event) {
+  const category = EVENT_CATEGORIES[event.cat];
+  const place = event.time ? `${event.time} · ${event.place}` : event.place;
+  return (
+    backLinkHTML('plan', 'К плану коммуникаций') +
+    `<div class="post-page event-page">
+      <span class="badge">${escapeHtml(category.singular)}</span>
+      <h1 class="page-title" style="font-size:clamp(32px,5vw,max(60px,3rem))">${escapeHtml(event.t)}</h1>
+      <p class="event-page-when">${escapeHtml(eventDatesText(event))}${place ? ' · ' + escapeHtml(place) : ''}</p>
+      ${event.d ? `<p>${escapeHtml(event.d)}</p>` : ''}
+      <div class="event-page-stub">Подробности об акции, фото и отчёт появятся здесь позже.</div>
+      <a class="more-link" href="#charity-cal" data-route="charity-cal">Все благотворительные акции →</a>
+    </div>`
+  );
+}
+
 /** Базы знаний в Битрикс24: карточки-ссылки (открываются в новой вкладке). */
 function knowledgeBasesHTML() {
   const cards = SITE.knowledgeBases.map(base => {

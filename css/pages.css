@@ -434,6 +434,29 @@ body.is-sport-page .sport-title {
   text-underline-offset: 3px;
   word-break: break-word;
 }
+/* ----- Страница события календаря (пока заглушка) ----- */
+.event-page .badge {
+  background: var(--color-green-tint);
+  color: var(--color-green-text);
+}
+.event-page .page-title {
+  margin-top: 0.9rem;
+}
+.post-page .event-page-when {
+  color: var(--color-muted);
+}
+.event-page-stub {
+  margin: 1.4rem 0 1.6rem;
+  padding: 1.6rem 1.3rem;
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.event-page .more-link {
+  text-decoration: none;
+}
 blockquote {
   margin: 0.4rem 0 1.4rem;
   padding: 1.1rem 1.3rem;

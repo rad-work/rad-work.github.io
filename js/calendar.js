@@ -40,11 +40,36 @@ function monthGridHTML(year, month, events, scope) {
   return html + '</div>';
 }
 
-/** Название события; если у события есть ссылка (url, например анкета в Анкетологе) — название кликабельное. */
+/**
+ * Название события; если у события есть ссылка (url, например анкета в Анкетологе) — название кликабельное.
+ * Благотворительное событие без внешней ссылки ведёт на свою страницу #ev-<id>.
+ */
 function eventTitleHTML(event) {
   const url = (event.url || '').trim();
-  if (!/^https?:/.test(url)) return escapeHtml(event.t);
-  return `<a class="event-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(event.t)}</a>`;
+  if (/^https?:/.test(url)) {
+    return `<a class="event-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(event.t)}</a>`;
+  }
+  if (hasEventPage(event)) {
+    const target = 'ev-' + event.id;
+    return `<a class="event-link" href="#${escapeHtml(target)}" data-route="${escapeHtml(target)}">${escapeHtml(event.t)}</a>`;
+  }
+  return escapeHtml(event.t);
+}
+
+/** Есть ли у события своя страница на сайте (пока — у благотворительных). */
+const hasEventPage = event => event.cat === 'charity';
+
+/** Даты события словами: «7–13 декабря 2026», «28 декабря 2026 – 3 января 2027». */
+function eventDatesText(event) {
+  const start = parseIsoDate(event.date);
+  const end = event.end && event.end !== event.date ? parseIsoDate(event.end) : null;
+  const dayMonth = date => `${date.getDate()} ${MONTH_NAMES_GENITIVE[date.getMonth()]}`;
+  if (!end) return `${dayMonth(start)} ${start.getFullYear()}`;
+  if (start.getFullYear() !== end.getFullYear()) {
+    return `${dayMonth(start)} ${start.getFullYear()} – ${dayMonth(end)} ${end.getFullYear()}`;
+  }
+  if (start.getMonth() !== end.getMonth()) return `${dayMonth(start)} – ${dayMonth(end)} ${end.getFullYear()}`;
+  return `${start.getDate()}–${dayMonth(end)} ${end.getFullYear()}`;
 }
 
 /** Строка события в списке: даты, название и время или тип события. */
@@ -186,7 +211,7 @@ function showCalendarMonth(page) {
 /** После обновления событий в базе: перерисовать календари. */
 function refreshAfterEventsChange() {
   if ($('#admin-panel')) return;
-  if (/^#(charity-cal|plan|learning)/.test(location.hash)) route(false);
+  if (/^#(charity-cal|plan|learning|ev-)/.test(location.hash)) route(false);
   else {
     drawCalendars(); // в том числе календарь главной
     if ($('#charity-events')) $('#charity-events').innerHTML = charityEventsHTML();
