@@ -1,4 +1,4 @@
-/* ===== Карьера в VR: вакансии с поиском и фильтром, «Свой профессиональный путь», «Карьерные лайфхаки» ===== */
+/* ===== Карьера в VR: правила и вакансии с поиском и фильтром; «Карьерные треки» и «Доска почёта» ===== */
 
 const VACANCIES_SHOWN = 5; // сколько вакансий видно до «Смотреть все вакансии»
 
@@ -14,7 +14,10 @@ const vacancyTags = vacancy =>
     .filter(Boolean);
 
 /* для поиска: без учёта регистра и разницы между «е» и «ё» */
-const searchableText = text => String(text || '').toLowerCase().replace(/ё/g, 'е');
+const searchableText = text =>
+  String(text || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е');
 
 /** Вакансии, подходящие под строку поиска (все слова) и выбранную метку. */
 function foundVacancies() {
@@ -27,23 +30,23 @@ function foundVacancies() {
   });
 }
 
-/** «Откликнуться»: внешняя ссылка вакансии (url) или её страница на сайте. */
-function vacancyLinkAttrs(vacancy) {
-  if (vacancy.url && /^https?:/.test(vacancy.url)) {
-    return `href="${escapeHtml(vacancy.url)}" target="_blank" rel="noopener"`;
-  }
-  return `href="#a-${vacancy.id}" data-route="a-${vacancy.id}"`;
+/** «Откликнуться»: письмо рекрутеру с названием вакансии в теме. Пока адреса нет — подсказка. */
+function vacancyReplyAttrs(vacancy) {
+  const email = (SITE.career.recruiterEmail || '').trim();
+  if (!email) return `href="#" data-coming-soon-text="Адрес рекрутера скоро появится здесь."`;
+  const subject = encodeURIComponent(`Отклик на вакансию «${vacancy.t}»`);
+  return `href="mailto:${escapeHtml(email)}?subject=${subject}"`;
 }
 
 const vacancyHTML = vacancy => `<article class="vacancy">
         <div class="vacancy-head">
-          <h3>${escapeHtml(vacancy.t)}</h3>
+          <h3><a href="#a-${vacancy.id}" data-route="a-${vacancy.id}">${escapeHtml(vacancy.t)}</a></h3>
           <div class="vacancy-tags">${vacancyTags(vacancy)
             .map(tag => `<span class="badge">${escapeHtml(tag)}</span>`)
             .join('')}</div>
         </div>
         <p>${escapeHtml(vacancy.d || '')}</p>
-        <a class="more-link is-filled" ${vacancyLinkAttrs(vacancy)}>Откликнуться</a>
+        <a class="more-link is-filled" ${vacancyReplyAttrs(vacancy)}>Откликнуться</a>
       </article>`;
 
 function vacancyListHTML() {
@@ -84,60 +87,56 @@ function vacanciesSectionHTML() {
     </section>`;
 }
 
-/** Карусель карточек: стрелки справа от заголовка, если карточек больше, чем помещается в ряд (perRow). */
-function careerCarouselHTML(sectionId, perRow, cardsMarkup) {
-  const posts = visiblePosts(sectionId);
-  const isCarousel = posts.length > perRow;
-  const arrows = `<div class="carousel-nav">
-        <button type="button" data-carousel-step="-1" aria-label="Назад">←</button>
-        <button type="button" data-carousel-step="1" aria-label="Вперёд">→</button>
-      </div>`;
-  const classes = ['career-cards', perRow === 2 ? 'two-up' : '', isCarousel ? 'carousel is-scrollable' : '']
-    .filter(Boolean)
-    .join(' ');
-  return `<section id="${sectionId}" class="${classes}">
-      <div class="section-head"><h2>${escapeHtml(groupTitle(sectionId))}</h2>${isCarousel ? arrows : ''}</div>
-      ${cardsMarkup(posts)}
-    </section>`;
-}
-
-/* «Свой профессиональный путь»: по две карточки в ряд, кнопка «Узнать подробнее» */
-function careerPathCardsHTML(posts) {
-  if (!posts.length) return '<p class="empty">Скоро здесь появятся материалы.</p>';
-  const cards = posts.map(
-    post => `<div class="card">
-          ${pictureHTML(post.img, post.t, post.fx, post.fy)}
-          <div class="card-body">
-            <h3>${escapeHtml(post.t)}</h3>
-            <p>${escapeHtml(post.d || '')}</p>
-            <a class="more-link" href="#a-${post.id}" data-route="a-${post.id}">Узнать подробнее</a>
-          </div>
-        </div>`,
-  );
-  return `<div class="card-grid">${cards.join('')}</div>`;
+/** «Правила»: раскрывающийся блок над вакансиями, открывается по стрелке. */
+function careerRulesHTML() {
+  const rules = SITE.career.rules.map(rule => `<li>${inlineHTML(rule)}</li>`).join('');
+  return `<details class="career-rules">
+      <summary>Правила<span class="career-rules-arrow" aria-hidden="true"></span></summary>
+      <ul>${rules}</ul>
+    </details>`;
 }
 
 function careerPage() {
-  const career = SITE.career;
   return (
     backLinkHTML('home') +
     `<div class="career-page">
-      <div class="sport-media" aria-hidden="true"></div>
-      <h1 class="sport-title">${career.title}</h1>
-      <p class="lede career-lede">${career.lede.join('<br>')}</p>
+      <h1 class="sport-title">${SITE.career.title}</h1>
+      ${careerRulesHTML()}
       ${vacanciesSectionHTML()}
-      ${careerCarouselHTML('careerpath', 2, careerPathCardsHTML)}
-      ${careerCarouselHTML('careerhacks', 4, cardsHTML)}
     </div>`
   );
 }
 
-/** После изменения постов в базе: перерисовать разделы страницы (если она открыта); поле поиска не трогаем. */
+/** После изменения постов в базе: перерисовать вакансии (если страница открыта) и страницы из постов. */
 function repaintCareerPage() {
-  if (!document.getElementById('vacancies')) return;
   drawVacancies();
-  $('#careerpath').outerHTML = careerCarouselHTML('careerpath', 2, careerPathCardsHTML);
-  $('#careerhacks').outerHTML = careerCarouselHTML('careerhacks', 4, cardsHTML);
+  ['careertracks', 'honor'].forEach(section => {
+    const box = document.getElementById(section);
+    if (box) box.outerHTML = postsPageSectionHTML(section);
+  });
+}
+
+/* ----- «Карьерные треки» и «Доска почёта»: посты из админ-панели, пока их нет — заглушка ----- */
+
+function postsPageSectionHTML(section) {
+  const page = section === 'honor' ? SITE.honor : SITE.tracks;
+  const posts = visiblePosts(section);
+  const content = posts.length ? cardsHTML(posts) : `<p class="empty">${escapeHtml(page.soon)}</p>`;
+  return `<section id="${section}" class="posts-page${section === 'honor' ? ' honor-board' : ''}">${content}</section>`;
+}
+
+function tracksPage() {
+  return (
+    backLinkHTML('home') +
+    `<h1 class="page-title with-rule">${SITE.tracks.title}</h1>${postsPageSectionHTML('careertracks')}`
+  );
+}
+
+function honorPage() {
+  return (
+    backLinkHTML('home') +
+    `<h1 class="page-title with-rule">${SITE.honor.title}</h1>${postsPageSectionHTML('honor')}`
+  );
 }
 
 /** Перерисовать список вакансий, метки фильтра и кнопку «Смотреть все вакансии», не трогая поле поиска. */

@@ -12,14 +12,16 @@ const TONE_COLORS = {
   green: 'var(--color-green-tint)',
 };
 
-/** Сетка месяца: дни с событиями выделены цветом. */
-function monthGridHTML(year, month, events) {
+/** Сетка месяца: дни с событиями выделены цветом; scope — какой это календарь (для окошка с событиями дня). */
+function monthGridHTML(year, month, events, scope) {
   const daysBefore = (new Date(year, month, 1).getDay() + 6) % 7; // дни прошлого месяца до первого понедельника
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const daysInPreviousMonth = new Date(year, month, 0).getDate();
   const byDay = eventsByDay(events);
 
-  let html = '<div class="month-days">' + WEEKDAYS.map(name => `<span>${name}</span>`).join('');
+  let html =
+    `<div class="month-days" data-day-scope="${scope}">` +
+    WEEKDAYS.map(name => `<span>${name}</span>`).join('');
   for (let i = daysBefore - 1; i >= 0; i--) html += `<i class="other-month">${daysInPreviousMonth - i}</i>`;
   for (let day = 1; day <= daysInMonth; day++) {
     const date = `${year}-${pad2(month + 1)}-${pad2(day)}`;
@@ -30,11 +32,19 @@ function monthGridHTML(year, month, events) {
       continue;
     }
     const main = dayEvents.slice().sort((a, b) => CATEGORY_PRIORITY[a.cat] - CATEGORY_PRIORITY[b.cat])[0];
-    html += `<i class="has-events tone-${EVENT_CATEGORIES[main.cat].tone}${todayClass}">${day}</i>`;
+    const label = `${day} ${MONTH_NAMES_GENITIVE[month]}: ${dayEvents.map(event => event.t).join('; ')}`;
+    html += `<i class="has-events tone-${EVENT_CATEGORIES[main.cat].tone}${todayClass}" data-day="${date}" tabindex="0" role="button" aria-label="${escapeHtml(label)}">${day}</i>`;
   }
   const daysAfter = (7 - ((daysBefore + daysInMonth) % 7)) % 7;
   for (let day = 1; day <= daysAfter; day++) html += `<i class="other-month">${day}</i>`;
   return html + '</div>';
+}
+
+/** Название события; если у события есть ссылка (url, например анкета в Анкетологе) — название кликабельное. */
+function eventTitleHTML(event) {
+  const url = (event.url || '').trim();
+  if (!/^https?:/.test(url)) return escapeHtml(event.t);
+  return `<a class="event-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(event.t)}</a>`;
 }
 
 /** Строка события в списке: даты, название и время или тип события. */
@@ -51,7 +61,7 @@ function eventRowHTML(event) {
   return `<li>
       <div class="event-row tone-${category.tone}">
         <div class="event-date">${days}<small>${months}</small></div>
-        <div><h3>${escapeHtml(event.t)}</h3><p>${escapeHtml(subtitle)}</p></div>
+        <div><h3>${eventTitleHTML(event)}</h3><p>${escapeHtml(subtitle)}</p></div>
       </div>
     </li>`;
 }
@@ -96,7 +106,7 @@ function drawHomeCalendar() {
         <button data-month-step="-1" aria-label="Предыдущий месяц">←</button>
         <b>${MONTH_NAMES[month]} ${year}</b>
         <button data-month-step="1" aria-label="Следующий месяц">→</button>
-      </div>` + monthGridHTML(year, month, events);
+      </div>` + monthGridHTML(year, month, events, 'home');
   const monthEvents = events.filter(event =>
     eventOverlaps(event, new Date(year, month, 1), new Date(year, month + 1, 0)),
   );
@@ -115,8 +125,8 @@ function drawPageCalendar(box) {
   const nextMonth = month === 11 ? 0 : month + 1;
   const nextYear = month === 11 ? year + 1 : year;
   box.innerHTML = `<div class="month-nav"><button data-month-step="-1" aria-label="Предыдущий месяц">←</button></div>
-    <div class="month-pane"><b>${MONTH_NAMES[month]} ${year}</b>${monthGridHTML(year, month, events)}</div>
-    <div class="month-pane second-month"><b>${MONTH_NAMES[nextMonth]} ${nextYear}</b>${monthGridHTML(nextYear, nextMonth, events)}</div>
+    <div class="month-pane"><b>${MONTH_NAMES[month]} ${year}</b>${monthGridHTML(year, month, events, scope)}</div>
+    <div class="month-pane second-month"><b>${MONTH_NAMES[nextMonth]} ${nextYear}</b>${monthGridHTML(nextYear, nextMonth, events, scope)}</div>
     <div class="month-nav" style="text-align:right"><button data-month-step="1" aria-label="Следующий месяц">→</button></div>`;
 
   const list = document.querySelector(`[data-calendar-list="${scope}"]`);
@@ -226,3 +236,92 @@ addEventListener('resize', syncAllEventRowHeights);
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(syncAllEventRowHeights);
 }
+
+/* ----- Окошко с событиями дня: при наведении — рядом с мышкой, по клику — закрепляется (ссылки в нём кликабельны) ----- */
+
+const dayPopup = { box: null, pinnedDay: null };
+
+function dayPopupBox() {
+  if (!dayPopup.box) {
+    dayPopup.box = document.createElement('div');
+    dayPopup.box.className = 'day-popup';
+    dayPopup.box.setAttribute('role', 'dialog');
+    dayPopup.box.hidden = true;
+    document.body.appendChild(dayPopup.box);
+  }
+  return dayPopup.box;
+}
+
+function dayPopupHTML(date, scope) {
+  const day = parseIsoDate(date);
+  const events = eventsForCalendar(scope).filter(event => eventOverlaps(event, day, day));
+  const rows = events.map(event => {
+    const category = EVENT_CATEGORIES[event.cat];
+    const subtitle = event.time ? `${event.time} · ${event.place}` : event.sub || category.singular;
+    return `<li class="tone-${category.tone}"><b>${eventTitleHTML(event)}</b><small>${escapeHtml(subtitle)}</small></li>`;
+  });
+  return `<div class="day-popup-date">${day.getDate()} ${MONTH_NAMES_GENITIVE[day.getMonth()]}</div><ul>${rows.join('')}</ul>`;
+}
+
+/** Показывает окошко дня рядом с точкой (x, y) страницы, не выходя за края окна. */
+function showDayPopup(cell, pageX, pageY) {
+  const box = dayPopupBox();
+  box.innerHTML = dayPopupHTML(cell.dataset.day, cell.closest('[data-day-scope]').dataset.dayScope);
+  box.hidden = false;
+  const gap = 14;
+  const maxLeft = scrollX + document.documentElement.clientWidth - box.offsetWidth - 8;
+  const maxTop = scrollY + document.documentElement.clientHeight - box.offsetHeight - 8;
+  let left = pageX + gap;
+  let top = pageY + gap;
+  if (left > maxLeft) left = Math.max(scrollX + 8, pageX - gap - box.offsetWidth);
+  if (top > maxTop) top = Math.max(scrollY + 8, pageY - gap - box.offsetHeight);
+  box.style.left = left + 'px';
+  box.style.top = top + 'px';
+}
+
+function hideDayPopup() {
+  if (!dayPopup.box) return;
+  dayPopup.box.hidden = true;
+  dayPopup.box.classList.remove('is-pinned');
+  dayPopup.pinnedDay = null;
+}
+
+document.addEventListener('mousemove', event => {
+  if (dayPopup.pinnedDay) return;
+  const cell = event.target.closest && event.target.closest('[data-day]');
+  if (cell) showDayPopup(cell, event.pageX, event.pageY);
+  else if (dayPopup.box && !dayPopup.box.hidden) hideDayPopup();
+});
+
+document.addEventListener('click', event => {
+  const cell = event.target.closest && event.target.closest('[data-day]');
+  if (cell) {
+    if (dayPopup.pinnedDay === cell) return hideDayPopup();
+    let { pageX, pageY } = event;
+    if (!event.detail) {
+      /* нажали Enter на клавиатуре — окошко у ячейки */
+      const rect = cell.getBoundingClientRect();
+      pageX = rect.right + scrollX;
+      pageY = rect.top + scrollY;
+    }
+    showDayPopup(cell, pageX, pageY);
+    dayPopup.box.classList.add('is-pinned');
+    dayPopup.pinnedDay = cell;
+    return;
+  }
+  if (dayPopup.box && !dayPopup.box.contains(event.target)) hideDayPopup();
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hideDayPopup();
+  if (
+    (event.key === 'Enter' || event.key === ' ') &&
+    event.target.matches &&
+    event.target.matches('[data-day]')
+  ) {
+    event.preventDefault();
+    event.target.click();
+  }
+});
+addEventListener('resize', hideDayPopup);
+addEventListener('hashchange', hideDayPopup);

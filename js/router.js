@@ -3,7 +3,7 @@
  *   #events, #team, … — разделы главной (страница прокручивается к ним).
  */
 
-const PAGE_ROUTES = ['home', 'plan', 'career', 'learning', 'sport', 'charity-cal', 'admin'];
+const PAGE_ROUTES = ['home', 'plan', 'career', 'tracks', 'honor', 'learning', 'sport', 'charity-cal', 'admin'];
 const HOME_ANCHORS = [
   'events',
   'team',
@@ -11,11 +11,14 @@ const HOME_ANCHORS = [
   'library',
   'care',
   'thanks',
+  'gallery',
 ];
 const PAGE_RENDERERS = {
   home: homePage,
   plan: planPage,
   career: careerPage,
+  tracks: tracksPage,
+  honor: honorPage,
   learning: learningPage,
   sport: sportPage,
   'charity-cal': charityPage,
@@ -88,9 +91,9 @@ function renderUsefulLinks() {
     `<h2>${SITE.wall.t}</h2><div class="links">${SITE.wall.links.map(usefulLinkHTML).join('')}</div>`;
 }
 
-/** Какой пункт меню подсветить: для поста — главную, для поста со страницы карьеры — карьеру. */
+/** Какой пункт меню подсветить: для поста — главную, для поста со страницы из меню — эту страницу. */
 function navigationPageFor(page, post) {
-  if (page === 'post') return post.back === 'career' ? 'career' : 'home';
+  if (page === 'post') return ['career', 'tracks', 'honor'].includes(post.back) ? post.back : 'home';
   if (page === 'charity-cal') return 'plan';
   return page;
 }
@@ -151,7 +154,7 @@ addEventListener('hashchange', () => route());
 
 /* Клик по адресу почты копирует его в буфер обмена */
 onClick('a[href^="mailto:"]', link => {
-  const address = link.getAttribute('href').slice(7);
+  const address = decodeURIComponent(link.getAttribute('href').slice(7).split('?')[0]);
   try {
     navigator.clipboard.writeText(address).then(
       () => showToast('Адрес скопирован: ' + address),
@@ -164,3 +167,4 @@ onClick('a[href^="mailto:"]', link => {
 onClick('[data-coming-soon]', link =>
   showToast('Ссылка на «' + link.dataset.comingSoon + '» ещё не добавлена. Контакты — на этой странице.'),
 );
+onClick('[data-coming-soon-text]', link => showToast(link.dataset.comingSoonText));

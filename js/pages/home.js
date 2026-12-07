@@ -33,7 +33,8 @@ function homePage() {
     careSectionHTML() +
     homeSectionHTML('benefits') +
     homeSectionHTML('library') +
-    thanksSectionHTML()
+    thanksSectionHTML() +
+    gallerySectionHTML()
   );
 }
 
@@ -101,8 +102,22 @@ function homeSectionHTML(sectionId) {
       </div>`;
   return `<section id="${sectionId}"${isCarousel ? ' class="carousel is-scrollable"' : ''}>
       <div class="section-head"><h2>${title}</h2>${isCarousel ? arrows : ''}</div>
+      ${sectionId === 'benefits' ? bestBenefitsHTML() : ''}
       ${cardsHTML(posts)}
     </section>`;
+}
+
+/** Окошко Best Benefits в разделе «Бенефиты VR»: логотип и текст. */
+function bestBenefitsHTML() {
+  const box = SITE.bestBenefits;
+  const url = (box.url || '').trim();
+  const link = url
+    ? `<a class="more-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">Перейти на платформу →</a>`
+    : '';
+  return `<div class="best-benefits">
+        <img class="best-benefits-logo" src="${escapeHtml(box.logo)}" alt="${escapeHtml(box.t)}">
+        <div class="best-benefits-text">${box.text.map(line => `<p>${inlineHTML(line)}</p>`).join('')}${link}</div>
+      </div>`;
 }
 
 function cardsHTML(posts) {
@@ -207,6 +222,9 @@ function careSectionHTML() {
 function thanksSectionHTML() {
   return `<section id="thanks">
       <div class="thanks">
+        <div class="thanks-feed">
+          <div class="thanks-notes" id="thanks-list" tabindex="0" aria-label="Лента благодарностей"></div>
+        </div>
         <div class="thanks-intro">
           <h2>Слова благодарности</h2>
           <p>Напишите коллеге спасибо: записка появится рядом, и её увидит вся компания.</p>
@@ -218,7 +236,6 @@ function thanksSectionHTML() {
             <span class="form-status" role="status"></span>
           </form>
         </div>
-        <div class="thanks-notes" id="thanks-list"></div>
       </div>
     </section>`;
 }
@@ -233,7 +250,6 @@ function drawThanks() {
   if (thanksList && notes) {
     thanksList.innerHTML = notes.length
       ? notes
-          .slice(0, 6)
           .map(
             (note, i) => `<article class="thanks-note color-${i % 3}">
             <span class="pin"></span>
@@ -244,6 +260,26 @@ function drawThanks() {
           .join('')
       : '<p class="empty">Пока записок нет — будьте первыми.</p>';
   }
+}
+
+/* ----- Фотогалерея: ссылки на папки с фото мероприятий ----- */
+
+function gallerySectionHTML() {
+  const albums = SITE.gallery.map(album => {
+    return `<a class="gallery-album" href="${escapeHtml(album.url)}" target="_blank" rel="noopener">
+          ${album.img ? pictureHTML(album.img, album.t) : ''}
+          <h3>${escapeHtml(album.t)}</h3>
+          ${album.d ? `<p>${escapeHtml(album.d)}</p>` : ''}
+          <span class="more-link">Смотреть фото →</span>
+        </a>`;
+  });
+  const content = albums.length
+    ? `<div class="gallery-grid">${albums.join('')}</div>`
+    : '<p class="empty">Скоро здесь появятся ссылки на фото с мероприятий.</p>';
+  return `<section id="gallery">
+      <div class="section-head"><h2>Фотогалерея</h2></div>
+      ${content}
+    </section>`;
 }
 
 /* ----- Карусель карточек ----- */

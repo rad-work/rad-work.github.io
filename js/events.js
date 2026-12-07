@@ -220,7 +220,7 @@ function add2026Events() {
 
 let visibleEvents = []; // все нескрытые события по дате
 
-const EVENT_FIELDS = ['t', 'date', 'end', 'cat', 'time', 'place', 'd', 'sc', 'soft', 'hidden'];
+const EVENT_FIELDS = ['t', 'date', 'end', 'cat', 'time', 'place', 'd', 'sc', 'soft', 'hidden', 'url'];
 
 /** Известные поля события из документа базы (только заданные). */
 function pickEventFields(doc) {

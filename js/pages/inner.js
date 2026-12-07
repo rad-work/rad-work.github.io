@@ -63,6 +63,25 @@ function charityPage() {
   );
 }
 
+/** Базы знаний в Битрикс24: карточки-ссылки (открываются в новой вкладке). */
+function knowledgeBasesHTML() {
+  const cards = SITE.knowledgeBases.map(base => {
+    const url = (base.url || '').trim();
+    const link = url
+      ? `href="${escapeHtml(url)}" target="_blank" rel="noopener"`
+      : `href="#" data-coming-soon-text="Ссылка на «${escapeHtml(base.t)}» скоро появится."`;
+    return `<a class="info-card knowledge-base" ${link}>
+          <h3>${escapeHtml(base.t)}</h3>
+          <p>${escapeHtml(base.d || '')}</p>
+          <span class="more-link">Открыть →</span>
+        </a>`;
+  });
+  return `<section class="knowledge-bases">
+      <div class="section-head"><h2>Базы знаний</h2></div>
+      <div class="info-grid three-columns">${cards.join('')}</div>
+    </section>`;
+}
+
 function learningPage() {
   const items = SITE.learning.map(
     item =>
@@ -71,6 +90,7 @@ function learningPage() {
   return (
     backLinkHTML('home') +
     `<h1 class="page-title">Обучение</h1>
+    ${knowledgeBasesHTML()}
     ${pageCalendarHTML('learn', '<span></span>', ['learn'])}
     <section>
       <div class="section-head"><h2>Вебинары, внутренние лекции и митапы</h2></div>

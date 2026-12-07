@@ -9,8 +9,8 @@ const POST_SECTIONS = [
   ['library', 'Корпоративная библиотека VR'],
   ['sportnews', 'Спорт VR'],
   ['vacancies', 'Вакансии VR'],
-  ['careerpath', 'Свой профессиональный путь'],
-  ['careerhacks', 'Карьерные лайфхаки'],
+  ['careertracks', 'Карьерные треки'],
+  ['honor', 'Доска почёта'],
 ];
 const SECTION_TITLES = Object.fromEntries([...POST_SECTIONS, ['surveys', 'Опросы']]);
 
@@ -110,8 +110,8 @@ const POST_PAGE_SECTIONS = [
   'benefits',
   'library',
   'vacancies',
-  'careerpath',
-  'careerhacks',
+  'careertracks',
+  'honor',
   'surveys',
   'hero',
 ];
@@ -122,8 +122,8 @@ const POST_BACK_PAGES = {
   surveys: 'plan',
   charity: 'plan',
   vacancies: 'career',
-  careerpath: 'career',
-  careerhacks: 'career',
+  careertracks: 'tracks',
+  honor: 'honor',
 };
 
 /** Данные страницы поста #a-<id>: тексты, фото, файлы и куда ведёт «Назад». */
