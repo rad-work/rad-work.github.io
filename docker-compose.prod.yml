@@ -1,0 +1,67 @@
+# Прод: Caddy (сайт + HTTPS) → FastAPI → Postgres.
+#   cp .env.prod.example .env   # и заполнить
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Наружу открыт только Caddy; API и база доступны лишь внутри сети compose.
+name: vrritm
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: deploy/caddy.Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - caddy_data:/data # сертификаты
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://vrritm:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@db:5432/vrritm
+      SECRET_KEY: ${SECRET_KEY:?задайте SECRET_KEY в .env}
+      TOKEN_TTL_DAYS: ${TOKEN_TTL_DAYS:-7}
+      # Сайт и API на одном адресе, CORS не нужен
+      ALLOWED_ORIGINS: ''
+      MEDIA_DIR: /srv/media
+    volumes:
+      - media:/srv/media
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://localhost:8010/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vrritm
+      POSTGRES_USER: vrritm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vrritm -d vrritm']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

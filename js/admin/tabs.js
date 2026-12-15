@@ -182,8 +182,8 @@ function thanksTabHTML() {
   const pendingHTML = item => `<div class="admin-row">
         <div style="grid-column:1/3"><textarea id="thanks-edit-${item.id}" rows="2" maxlength="300">${escapeHtml(item.text)}</textarea><small>${signature(item)}</small></div>
         <div class="admin-actions">
-          <button class="is-primary" data-action="thanks-approve" data-uid="${item.uid}" data-id="${item.id}">Опубликовать</button>
-          <button data-action="thanks-reject" data-uid="${item.uid}" data-id="${item.id}">Отклонить</button>
+          <button class="is-primary" data-action="thanks-approve" data-id="${item.id}">Опубликовать</button>
+          <button data-action="thanks-reject" data-id="${item.id}">Отклонить</button>
         </div>
       </div>`;
   const publishedHTML = item => `<div class="admin-row">
@@ -213,7 +213,7 @@ function careTabHTML() {
           <div style="margin:.3rem 0">${escapeHtml(item.text).replace(/\n/g, '<br>')}</div>
           ${contact}
         </div>
-        <div class="admin-actions"><button data-action="care-status" data-uid="${item.uid}" data-id="${item.id}" data-status="${done ? 'new' : 'done'}">${done ? 'Вернуть в новые' : 'Отметить обработанным'}</button></div>
+        <div class="admin-actions"><button data-action="care-status" data-id="${item.id}" data-status="${done ? 'new' : 'done'}">${done ? 'Вернуть в новые' : 'Отметить обработанным'}</button></div>
       </div>`;
   };
   return `<p class="admin-hint">Обращения сотрудников в Службу заботы видите только вы. Отметьте обращение обработанным, когда ответили человеку.</p>

@@ -50,12 +50,13 @@ const TODAY_ISO = toIsoDate(new Date());
 
 /**
  * Адрес картинки по ссылке из контента: data:-URL отдаём как есть,
- * «ph:<id>» — фото из коллекции photos, остальное — ключ встроенного фото из IMAGES.
+ * «ph:<id>» — фото, загруженное через админку (лежит на сервере API), остальное — ключ встроенного фото из IMAGES.
  */
 function imageUrl(ref) {
   if (!ref) return ref;
   if (ref.startsWith('data:')) return ref;
-  if (ref.startsWith('ph:')) return ((store.photos || {})[ref.slice(3)] || {}).d;
+  if (ref.startsWith('ph:'))
+    return API_BASE ? API_BASE + '/api/photos/' + encodeURIComponent(ref.slice(3)) : undefined;
   return IMAGES[ref];
 }
 
@@ -97,19 +98,15 @@ function onClick(selector, handler) {
   });
 }
 
-/* ----- Подключение к базе и вход ----- */
-let db = null; // Firestore; null — пока подключается или если база недоступна
-let dbFailed = false; // база не подключилась — сайт работает на встроенном контенте
-let auth = null; // Firebase Auth
-let userId = null; // UID текущего пользователя: анонимного сотрудника или админа
-let isLoggedIn = false; // вошёл по почте и паролю, а не анонимно
-let isAdmin = null; // null — права ещё проверяются, затем true или false
+/* ----- Подключение к API и вход ----- */
+let apiOnline = false; // данные с сервера получены; false — пока подключается или если сервер недоступен
+let dbFailed = false; // сервер не ответил — сайт работает на встроенном контенте
+let isAdmin = null; // null — вход ещё проверяется, затем true (вошёл админ) или false
 
 /* Данные из базы; null — ещё не загружены */
 const store = {
   thanks: null, // опубликованные благодарности
   posts: null, // правки встроенных постов и новые посты: { [id документа]: документ }
-  photos: null, // загруженные фото: { [id]: { d: data-URL } }
   events: null, // правки встроенных событий («ev__<id>») и новые события
   texts: null, // замены текстов сайта: [[исходный, новый], …]
   quote: null, // цитата недели
