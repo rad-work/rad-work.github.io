@@ -31,6 +31,7 @@
 /* Размер шрифта (а с ним и всех rem) уменьшается на узких экранах */
 html {
   font-size: 20px;
+  scroll-padding-top: 3.5rem; /* место под закреплённую шапку при переходе к разделу */
 }
 @media (max-width: 1500px) {
   html {
@@ -114,7 +115,14 @@ textarea:focus-visible {
 }
 
 /* ----- Шапка и разделы ----- */
+/* Шапка закреплена при прокрутке; тень того же цвета, что фон, закрывает и поля по бокам страницы */
 header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--color-page);
+  box-shadow: 0 0 0 100vmax var(--color-page);
+  clip-path: inset(0 -100vmax);
   display: flex;
   align-items: center;
   justify-content: space-between;
