@@ -32,7 +32,7 @@ function foundVacancies() {
 
 /** «Откликнуться»: письмо рекрутеру с названием вакансии в теме. Пока адреса нет — подсказка. */
 function vacancyReplyAttrs(vacancy) {
-  const email = (SITE.career.recruiterEmail || '').trim();
+  const email = (vacancy.email || SITE.career.recruiterEmail || '').trim();
   if (!email) return `href="#" data-coming-soon-text="Адрес рекрутера скоро появится здесь."`;
   const subject = encodeURIComponent(`Отклик на вакансию «${vacancy.t}»`);
   return `href="mailto:${escapeHtml(email)}?subject=${subject}"`;
