@@ -29,6 +29,20 @@ cd .. && python3 -m http.server 8081                    # сайт: http://local
 
 На `localhost:8081` сайт сам ходит в `http://localhost:8010` (см. `detectApiBase` в `js/api.js`).
 
+### Перенос из Firebase в локальную базу
+
+Ключ service account: Firebase Console → Project settings → Service accounts → Generate new private key.
+Сохраните его вне репозитория, например `~/vrpuls.service-account.json`. Скрипт запускается внутри
+контейнера API, чтобы фото и файлы попали в тот же том `media`, что видит API:
+
+```sh
+cd backend
+docker compose -p vrritm run --rm -v ~/vrpuls.service-account.json:/run/key.json:ro api sh -c \
+  "pip install --user -q google-cloud-firestore==2.20.2 && python -m scripts.import_firestore --credentials /run/key.json --dry-run"
+```
+
+Если отчёт устраивает — то же без `--dry-run`. Запускать можно повторно: записи с теми же id перезаписываются.
+
 Тесты (по умолчанию на SQLite; `DATABASE_URL=postgresql+psycopg://…` — на Postgres):
 
 ```sh
@@ -62,14 +76,20 @@ docker compose -f docker-compose.prod.yml exec api python -m app.create_admin yo
 
 **Логи:** `docker compose -f docker-compose.prod.yml logs -f api` (или `caddy`).
 
-**Перенос из Firebase** (один раз). Ключ service account положите на сервер, например в `/root/key.json`:
+**Перенос данных с локальной машины.** Данные из Firebase сначала переносятся в локальную базу
+(см. «Перенос из Firebase в локальную базу»), а на сервер выгружаются уже из неё. На своей машине, из корня
+репозитория:
 
 ```sh
-docker compose -f docker-compose.prod.yml run --rm -v /root/key.json:/run/key.json:ro api sh -c \
-  "pip install --user -q google-cloud-firestore==2.20.2 && python -m scripts.import_firestore --credentials /run/key.json --dry-run"
+./deploy/export-local.sh                      # → backups/transfer/db.sql.gz и media.tar.gz
+scp -r backups/transfer root@<сервер>:/opt/vrritm/backups/
 ```
 
-Если отчёт устраивает — то же без `--dry-run`. После переноса ключ с сервера удалите.
+На сервере (API остановится на время восстановления, таблицы заменятся целиком — вместе с админами):
+
+```sh
+cd /opt/vrritm && ./deploy/restore.sh backups/transfer/db.sql.gz backups/transfer/media.tar.gz
+```
 
 **Бэкапы.** `deploy/backup.sh` сохраняет дамп базы и архив фото и файлов в `backups/` и хранит их 14 дней:
 
@@ -78,12 +98,7 @@ crontab -e
 0 3 * * * cd /opt/vrritm && ./deploy/backup.sh >> backups/backup.log 2>&1
 ```
 
-Восстановление:
-
-```sh
-gunzip -c backups/db-<дата>.sql.gz | docker compose -f docker-compose.prod.yml exec -T db psql -U vrritm -d vrritm
-docker compose -f docker-compose.prod.yml exec -T api tar -C /srv/media -xz < backups/media-<дата>.tar.gz
-```
+Восстановление: `./deploy/restore.sh backups/db-<дата>.sql.gz backups/media-<дата>.tar.gz`.
 
 Копируйте `backups/` и на другую машину: бэкап на том же диске не спасёт, если сервер пропадёт.
 

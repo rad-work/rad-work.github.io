@@ -8,6 +8,8 @@
        python -m scripts.import_firestore --credentials ~/vrpuls.service-account.json --dry-run
        python -m scripts.import_firestore --credentials ~/vrpuls.service-account.json
 
+Как запустить внутри контейнера API (локально) — см. backend/README.md, «Перенос из Firebase в локальную базу».
+
 Скрипт можно запускать повторно: записи с теми же id перезаписываются, id сохраняются,
 поэтому ссылки в постах («ph:<id>» на фото, id файлов) продолжают работать.
 
