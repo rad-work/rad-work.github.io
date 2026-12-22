@@ -434,6 +434,60 @@ body.is-sport-page .sport-title {
   text-underline-offset: 3px;
   word-break: break-word;
 }
+/* ----- Пост в две колонки: фото слева, текст справа ----- */
+.split-post {
+  max-width: none;
+}
+.split-post .page-title {
+  font-size: clamp(2.25rem, 5vw, 3.6rem);
+  margin-block: 0.78rem 1.32rem;
+}
+.split-post-columns {
+  display: grid;
+  gap: 1.75rem;
+}
+.split-post .pic {
+  aspect-ratio: 590/537;
+  background: #d9d9d9;
+}
+.split-post p,
+.split-post li {
+  line-height: 1.7;
+}
+.split-post p,
+.split-post ol {
+  margin: 0 0 1.11rem;
+}
+.split-post ol {
+  padding-left: 1.275rem;
+}
+.split-post li {
+  margin: 0;
+}
+.split-post strong {
+  font-weight: 700;
+}
+.split-post p a,
+.split-post li a {
+  color: inherit;
+}
+.split-post-columns > div > :last-child {
+  margin-bottom: 0;
+}
+@media (min-width: 900px) {
+  .split-post-columns {
+    grid-template-columns: minmax(0, 59fr) minmax(0, 54fr);
+    gap: 2.78rem;
+  }
+  /* фото той же высоты, что и текст */
+  .split-post .pic {
+    align-self: stretch;
+    height: 100%;
+    min-height: 24rem;
+    aspect-ratio: auto;
+  }
+}
+
 /* ----- Страница события календаря (пока заглушка) ----- */
 .event-page .badge {
   background: var(--color-green-tint);

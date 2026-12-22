@@ -104,6 +104,7 @@ function openCropDialog(source, onDone) {
     crop = { x: 0, y: 0, w: image.naturalWidth, h: image.naturalHeight };
     layout();
   };
+  image.crossOrigin = 'anonymous'; // фото с сервера API: без этого canvas не отдаст обрезанную картинку
   image.src = source;
 
   area.addEventListener('pointerdown', event => {

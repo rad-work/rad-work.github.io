@@ -1,0 +1,27 @@
+# Сайт и API за одним адресом.
+# SITE_ADDRESS из .env: «:80» — по IP без HTTPS; домен (vrritm.example.ru) — Caddy сам получит сертификат.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	request_body {
+		max_size 10MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:8010
+	}
+
+	handle {
+		root * /srv/site
+		# Имена файлов без хешей: браузер переспрашивает их по ETag, чтобы сразу видеть новую версию
+		header Cache-Control "no-cache"
+		file_server
+	}
+}

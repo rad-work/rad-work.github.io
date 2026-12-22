@@ -139,6 +139,7 @@ function findPostPage(id) {
       img: post.img,
       imgs: post.imgs,
       files: post.files,
+      layout: post.layout,
       back: POST_BACK_PAGES[section] || 'home',
       anchor: POST_BACK_PAGES[section] || section === 'hero' ? undefined : section,
     };
@@ -148,9 +149,9 @@ function findPostPage(id) {
 
 /* ----- Разметка текста поста ----- */
 
-/* [текст](ссылка), http(s)-ссылка или адрес почты */
+/* [текст](ссылка), http(s)-ссылка, адрес почты или **жирный текст** */
 const INLINE_LINK =
-  /\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]*[^\s<>().,;:])|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+  /\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]*[^\s<>().,;:])|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})|\*\*([^*]+)\*\*/g;
 
 /** Ссылка: внутренние (#…) открываются здесь же, остальные — в новой вкладке. */
 function linkHTML(href, text) {
@@ -158,15 +159,16 @@ function linkHTML(href, text) {
   return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
 }
 
-/** Строка текста: экранирует HTML и превращает ссылки и адреса почты в <a>. */
+/** Строка текста: экранирует HTML, превращает ссылки и адреса почты в <a>, **текст** — в жирный. */
 function inlineHTML(text) {
   let html = '';
   let position = 0;
   for (const match of text.matchAll(INLINE_LINK)) {
-    const [whole, linkText, linkHref, url, email] = match;
+    const [whole, linkText, linkHref, url, email, bold] = match;
     html += escapeHtml(text.slice(position, match.index));
     if (linkText) html += linkHTML(linkHref, linkText);
     else if (email) html += `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`;
+    else if (bold) html += `<strong>${escapeHtml(bold)}</strong>`;
     else html += linkHTML(url, url);
     position = match.index + whole.length;
   }
@@ -175,7 +177,7 @@ function inlineHTML(text) {
 
 /**
  * Текст поста → HTML. Блоки разделяются пустой строкой: блок из строк «> » — цитата,
- * блок из строк «- » — список; в остальных блоках «## » — подзаголовок, «- » — пункт списка, прочее — абзацы.
+ * блок из строк «- » — список, блок из нескольких строк «1. », «2. » — нумерованный список; в остальных блоках «## » — подзаголовок, «- » — пункт списка, прочее — абзацы.
  */
 function postBodyHTML(text) {
   if (!text) return `<p>${escapeHtml(SITE.soon)}</p>`;
@@ -193,6 +195,9 @@ function blockHTML(block) {
   }
   if (lines.every(line => line.startsWith('- '))) {
     return `<ul>${lines.map(line => `<li>${inlineHTML(line.slice(2))}</li>`).join('')}</ul>`;
+  }
+  if (lines.length > 1 && lines.every(line => /^\d+\. /.test(line))) {
+    return `<ol>${lines.map(line => `<li>${inlineHTML(line.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`;
   }
   return lines
     .map(line => {

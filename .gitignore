@@ -1,0 +1,12 @@
+
+# Бекенд
+backend/.env
+backend/media/
+backend/**/__pycache__/
+backend/.venv/
+backend/.pytest_cache/
+*.service-account.json
+
+# Прод
+/.env
+backups/

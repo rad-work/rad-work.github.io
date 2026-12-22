@@ -1,4 +1,4 @@
-/* ===== Админ-панель: состояние, сохранение в базу, кнопки и формы ===== */
+/* ===== Админ-панель: состояние, сохранение через API, кнопки и формы ===== */
 
 const adminState = {
   tab: 'posts', // открытая вкладка
@@ -46,18 +46,11 @@ function renderAdmin() {
     panel.innerHTML = adminHeaderHTML(false) + '<p class="empty">Проверяем доступ…</p>';
     return;
   }
-  if (!isLoggedIn) {
+  if (!isAdmin) {
     if (!panel.querySelector('.login-form')) panel.innerHTML = adminHeaderHTML(false) + loginFormHTML();
     return;
   }
-  const notAdminWarning = isAdmin
-    ? ''
-    : `<div class="warning">Вход выполнен, но этой учётной записи нет в списке администраторов: изменения не сохранятся. Добавьте в Firestore документ admins/${escapeHtml(userId || '')}.</div>`;
-  panel.innerHTML =
-    adminHeaderHTML(true) +
-    notAdminWarning +
-    adminTabsHTML() +
-    ADMIN_TAB_RENDERERS[adminState.tab]();
+  panel.innerHTML = adminHeaderHTML(true) + adminTabsHTML() + ADMIN_TAB_RENDERERS[adminState.tab]();
 }
 
 /** Пользователь печатает в поле админки — тогда панель не перерисовываем, чтобы не сбить ввод. */
@@ -87,29 +80,37 @@ function flashMessage(message) {
   }, 3500);
 }
 
-/* ----- Сохранение в базу ----- */
+/* ----- Сохранение через API ----- */
+
+const postPath = key => '/api/admin/posts/' + encodeURIComponent(key);
 
 /** Записывает документ поста целиком: прежние поля плюс новые. */
 async function savePostDoc(key, fields) {
   const doc = Object.assign({}, (store.posts || {})[key], fields);
   delete doc.id;
-  await db.collection('posts').doc(key).set(doc);
+  await adminWrite('PUT', postPath(key), doc);
 }
 
 async function createPostDoc(fields) {
   const id = 'p' + Date.now().toString(36);
-  await db
-    .collection('posts')
-    .doc(id)
-    .set(Object.assign({}, fields, { custom: true, ts: Date.now() }));
+  await adminWrite('PUT', postPath(id), Object.assign({}, fields, { custom: true, ts: Date.now() }));
 }
 
-/** Кладёт фото в коллекцию photos и возвращает ссылку на него для поста («ph:<id>»). */
+/** data:-URL → Blob для загрузки на сервер. */
+function dataUrlToBlob(dataUrl) {
+  const [header, base64] = dataUrl.split(',');
+  const type = (header.match(/^data:([^;]+)/) || [])[1] || 'image/jpeg';
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
+/** Загружает фото на сервер и возвращает ссылку на него для поста («ph:<id>»). */
 async function uploadPhoto(dataUrl) {
-  const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  store.photos = store.photos || {};
-  store.photos[id] = { d: dataUrl };
-  await db.collection('photos').doc(id).set({ d: dataUrl, ts: Date.now() });
+  const form = new FormData();
+  form.append('file', dataUrlToBlob(dataUrl), 'photo.jpg');
+  const { id } = await apiRequest('POST', '/api/admin/photos', form);
   return 'ph:' + id;
 }
 
@@ -123,21 +124,13 @@ const newThanksCount = () =>
 const newCareCount = () =>
   inboxItems().filter(item => inboxKind(item) === 'care' && inboxStatus(item) === 'new').length;
 
-/* Обращения сотрудника лежат в care/<uid>/items/<id> */
-const inboxItemsOf = uid => db.collection('care').doc(uid).collection('items');
+const inboxPath = id => '/api/admin/inbox/' + encodeURIComponent(id);
 
-/** Загружает входящие всех сотрудников, новые сверху. Только для админа. */
+/** Загружает входящие, новые сверху. Только для админа. */
 async function loadInbox() {
-  if (!db || !isAdmin) return;
+  if (!apiOnline || !isAdmin) return;
   try {
-    const users = await db.collection('care').get();
-    const items = [];
-    for (const user of users.docs) {
-      const userItems = await inboxItemsOf(user.id).get();
-      userItems.docs.forEach(doc => items.push(Object.assign(doc.data(), { id: doc.id, uid: user.id })));
-    }
-    items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    store.inbox = items;
+    store.inbox = await apiRequest('GET', '/api/admin/inbox');
     if ($('#admin-panel') && !adminState.draft && !isTypingInAdmin()) renderAdmin();
   } catch (error) {
     /* нет доступа или сети — оставляем прежний список */
@@ -189,11 +182,11 @@ const ADMIN_ACTIONS = {
     flashMessage(post.hidden ? 'Показано на сайте' : 'Скрыто с сайта');
   },
   'post-delete': async ({ key }) => {
-    await db.collection('posts').doc(key).delete();
+    await adminWrite('DELETE', postPath(key));
     flashMessage('Удалено');
   },
   'post-reset': async ({ key }) => {
-    await db.collection('posts').doc(key).delete();
+    await adminWrite('DELETE', postPath(key));
     flashMessage('Возвращён исходный вариант');
   },
   'draft-cancel': () => {
@@ -231,11 +224,11 @@ const ADMIN_ACTIONS = {
   'thanks-approve': params => moderateThanks(params, true),
   'thanks-reject': params => moderateThanks(params, false),
   'thanks-unpublish': async ({ id }) => {
-    await db.collection('thanks').doc(id).delete();
+    await adminWrite('DELETE', '/api/admin/thanks/' + encodeURIComponent(id));
     flashMessage('Снято с публикации');
   },
-  'care-status': async ({ uid, id, status }) => {
-    await inboxItemsOf(uid).doc(id).update({ status });
+  'care-status': async ({ id, status }) => {
+    await apiRequest('PATCH', inboxPath(id), { status });
     await loadInbox();
     flashMessage(status === 'done' ? 'Отмечено обработанным' : 'Возвращено в новые');
   },
@@ -246,15 +239,12 @@ const ADMIN_ACTIONS = {
 
   /* цитата, выход */
   'quote-reset': async () => {
-    await db.collection('settings').doc('quote').delete();
+    await adminWrite('DELETE', '/api/admin/settings/quote');
     flashMessage('Возвращена исходная цитата');
   },
-  logout: async () => {
-    isLoggedIn = false;
-    isAdmin = false;
-    adminState.draft = null;
+  logout: () => {
     location.hash = '#home';
-    await auth.signOut();
+    forgetAdmin();
   },
 };
 
@@ -313,20 +303,18 @@ document.addEventListener('dragend', () => {
 });
 
 /** Публикует записку (текст можно было поправить в поле) или отклоняет её. */
-async function moderateThanks({ uid, id }, approve) {
+async function moderateThanks({ id }, approve) {
   const item = inboxItems().find(entry => entry.id === id);
   const textarea = document.getElementById('thanks-edit-' + id);
   const text = (textarea ? textarea.value : item.text).trim();
-  if (approve) await db.collection('thanks').add({ text, name: item.name || '', ts: Date.now(), src: id });
-  await inboxItemsOf(uid)
-    .doc(id)
-    .update({ status: approve ? 'approved' : 'rejected' });
+  if (approve) await adminWrite('POST', inboxPath(id) + '/approve', { text });
+  else await apiRequest('PATCH', inboxPath(id), { status: 'rejected' });
   await loadInbox();
   flashMessage(approve ? 'Записка опубликована' : 'Записка отклонена');
 }
 
 async function runAdminAction(button) {
-  if (!db) return;
+  if (!apiOnline) return;
   const action = ADMIN_ACTIONS[button.dataset.action];
   if (!action) return;
   try {
@@ -381,8 +369,8 @@ document.addEventListener('change', async event => {
 async function attachFiles(input) {
   const files = [...input.files];
   input.value = '';
-  if (!db) {
-    flashMessage('Нет связи с базой данных');
+  if (!apiOnline) {
+    flashMessage('Нет связи с сервером');
     return;
   }
   for (const file of files) {
@@ -409,7 +397,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   const kind = form.dataset.adminForm;
   if (kind === 'login') return submitLogin();
-  if (!db) return;
+  if (!apiOnline) return;
   try {
     if (ADMIN_FORM_SAVERS[kind]) await ADMIN_FORM_SAVERS[kind]();
   } catch (error) {
@@ -421,17 +409,20 @@ async function submitLogin() {
   const email = $('#login-email').value.trim();
   const password = $('#login-password').value;
   const errorText = $('#login-error');
-  if (!auth) {
-    errorText.textContent = 'Вход недоступен: база не подключена.';
+  if (!apiOnline) {
+    errorText.textContent = 'Вход недоступен: нет связи с сервером.';
     return;
   }
   try {
-    await auth.signInWithEmailAndPassword(email, password);
+    await loginAdmin(email, password);
   } catch (error) {
+    const status = error && error.status;
     errorText.textContent =
-      error && error.code === 'auth/too-many-requests'
+      status === 429
         ? 'Слишком много попыток. Попробуйте позже.'
-        : 'Неверная почта или пароль.';
+        : status === 401 || status === 422
+          ? 'Неверная почта или пароль.'
+          : 'Не удалось войти. Попробуйте ещё раз.';
     $('#login-password').value = '';
   }
 }
@@ -490,13 +481,10 @@ async function saveQuote() {
     .map(line => line.trim())
     .filter(Boolean);
   if (!paragraphs.length) return;
-  await db
-    .collection('settings')
-    .doc('quote')
-    .set({
-      label: fieldValue('quote-label-input').trim() || 'Еженедельная цитата',
-      p: paragraphs,
-      by: fieldValue('quote-author-input').trim(),
-    });
+  await adminWrite('PUT', '/api/admin/settings/quote', {
+    label: fieldValue('quote-label-input').trim() || 'Еженедельная цитата',
+    p: paragraphs,
+    by: fieldValue('quote-author-input').trim(),
+  });
   flashMessage('Цитата обновлена на главной');
 }

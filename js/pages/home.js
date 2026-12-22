@@ -102,22 +102,8 @@ function homeSectionHTML(sectionId) {
       </div>`;
   return `<section id="${sectionId}"${isCarousel ? ' class="carousel is-scrollable"' : ''}>
       <div class="section-head"><h2>${title}</h2>${isCarousel ? arrows : ''}</div>
-      ${sectionId === 'benefits' ? bestBenefitsHTML() : ''}
       ${cardsHTML(posts)}
     </section>`;
-}
-
-/** Окошко Best Benefits в разделе «Бенефиты VR»: логотип и текст. */
-function bestBenefitsHTML() {
-  const box = SITE.bestBenefits;
-  const url = (box.url || '').trim();
-  const link = url
-    ? `<a class="more-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">Перейти на платформу →</a>`
-    : '';
-  return `<div class="best-benefits">
-        <img class="best-benefits-logo" src="${escapeHtml(box.logo)}" alt="${escapeHtml(box.t)}">
-        <div class="best-benefits-text">${box.text.map(line => `<p>${inlineHTML(line)}</p>`).join('')}${link}</div>
-      </div>`;
 }
 
 function cardsHTML(posts) {

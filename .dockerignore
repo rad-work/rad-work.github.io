@@ -1,0 +1,6 @@
+# Контекст сборки образа Caddy (корень репозитория): нужны только файлы сайта и deploy/
+.git
+backend
+backups
+.env
+*.service-account.json
