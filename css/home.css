@@ -510,41 +510,6 @@
   }
 }
 
-/* ----- Бенефиты VR: окошко Best Benefits ----- */
-.best-benefits {
-  display: grid;
-  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 1.5rem 3rem;
-  margin: 0 0 1.75rem;
-  padding: 1.75rem 2rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius);
-}
-.best-benefits-logo {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-.best-benefits-text p {
-  margin: 0 0 0.75rem;
-  font-size: 0.8rem;
-  color: var(--color-muted);
-}
-.best-benefits-text .more-link {
-  margin-top: 0.25rem;
-}
-@media (max-width: 760px) {
-  .best-benefits {
-    grid-template-columns: 1fr;
-    padding: 1.4rem;
-  }
-  .best-benefits-logo {
-    max-width: 12rem;
-  }
-}
-
 /* ----- Фотогалерея: ссылки на папки с фото ----- */
 .gallery-grid {
   display: grid;

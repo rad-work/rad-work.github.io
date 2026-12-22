@@ -13,3 +13,4 @@ const IMAGE_NAMES = [
 ];
 
 const IMAGES = Object.fromEntries(IMAGE_NAMES.map(name => [name, `assets/img/${name}.jpg`]));
+IMAGES.bestbenefits = 'assets/img/best-benefits.png';

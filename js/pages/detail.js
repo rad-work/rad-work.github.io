@@ -1,6 +1,7 @@
 /* ===== Страница поста: текст, альбом фото (раскладка как в Telegram), просмотр фото, файлы ===== */
 
 function postPage(post) {
+  if (post.layout === 'split') return splitPostPage(post);
   return (
     backLinkHTML(post.anchor ? post.anchor : post.back, 'Назад') +
     `<div class="post-page">
@@ -9,6 +10,24 @@ function postPage(post) {
       ${post.d && !post.body ? `<p>${escapeHtml(post.d)}</p>` : ''}
       ${postBodyHTML(post.body)}
       ${filesListHTML(post.files)}
+    </div>`
+  );
+}
+
+/** Страница в две колонки: слева фото (первое из imgs) или серый блок, справа текст. */
+function splitPostPage(post) {
+  const photo = (post.imgs || []).find(ref => imageUrl(ref));
+  return (
+    backLinkHTML(post.anchor || post.back, 'К главной') +
+    `<div class="post-page split-post">
+      <h1 class="page-title">${escapeHtml(post.t)}</h1>
+      <div class="split-post-columns">
+        ${photo ? pictureHTML(photo, post.t, null, null, true) : '<div class="pic" aria-hidden="true"></div>'}
+        <div>
+          ${postBodyHTML(post.body)}
+          ${filesListHTML(post.files)}
+        </div>
+      </div>
     </div>`
   );
 }
